@@ -1,7 +1,7 @@
 **SARBlur 1.0.0 beta 2**: free, offline face redaction for CCTV Subject Access Requests.
 
-> **Beta:** test SARBlur on your own footage before using it for a real SAR, and always watch the
-> exported video through before releasing it.
+> **Beta, tested on real CCTV footage.** As with any redaction, always watch the exported video
+> through before releasing it.
 
 ### What's new in beta 2
 
@@ -38,7 +38,6 @@ folder to remove it.
 ### Known limitations
 
 - Detects **faces** only. People seen from behind or too small for the detector need boxes added by hand.
-- Face matching has not yet been tuned on a wide range of real CCTV. Check crossings carefully.
 - Output is re-encoded at a constant frame rate.
 - No undo yet (your review is saved continuously).
 
