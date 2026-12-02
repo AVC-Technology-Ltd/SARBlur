@@ -6,7 +6,7 @@ When someone makes a Subject Access Request (SAR) under UK GDPR for CCTV footage
 footage usually has to be released with everyone *except the requester* obscured.
 SARBlur helps you do that on your own PC — no uploads, no cloud, no subscription.
 
-> **Status:** 1.0.0 beta. Test it on your own footage before using it for a real SAR, and always
+> **Status:** 1.0.0 beta 2. Test it on your own footage before using it for a real SAR, and always
 > watch the exported video through before releasing it.
 
 ## Download
