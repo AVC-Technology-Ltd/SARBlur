@@ -246,10 +246,14 @@ class EmbossedLogo(QWidget):
             p.addText(QPointF(c - w / 2, baseline), f, text)
             return p
 
-        path = QPainterPath(ring)
-        path.addPath(centred_text("AVC", s * 0.30, QFont.Weight.Black, s * 0.58))
-        path.addPath(centred_text("TECHNOLOGY LTD", s * 0.085, QFont.Weight.Bold, s * 0.72, 0.0,
+        text = QPainterPath()
+        text.addPath(centred_text("AVC", s * 0.30, QFont.Weight.Black, s * 0.58))
+        text.addPath(centred_text("TECHNOLOGY LTD", s * 0.085, QFont.Weight.Bold, s * 0.72, 0.0,
                                   ("Arial", "Segoe UI", "Helvetica"), max_width=s * 0.66))
+        # centre the two lines, as one block, vertically in the ring
+        text.translate(0, c - text.boundingRect().center().y())
+        path = QPainterPath(ring)
+        path.addPath(text)
         return path
 
     def paintEvent(self, _):
