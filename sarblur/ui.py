@@ -376,7 +376,7 @@ class MainWindow(QMainWindow):
         self.reader: FrameReader | None = None
         self.frame = 0
         self.raw: np.ndarray | None = None
-        self.preview = False
+        self.preview = True  # show redaction by default
         self.worker: Worker | None = None
 
         self.setWindowTitle(APP_NAME)
@@ -397,6 +397,7 @@ class MainWindow(QMainWindow):
         self.time_label = QLabel("--:--:--")
         self.time_label.setMinimumWidth(230)
         self.preview_box = QCheckBox("Preview redaction")
+        self.preview_box.setChecked(True)
         self.preview_box.toggled.connect(self._toggle_preview)
         self.preview_box.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.slider.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -671,8 +672,7 @@ class MainWindow(QMainWindow):
         self.seek(self.frame + 1)
 
     def _toggle_preview(self, on):
-        self.preview = on
-        self.view.show_boxes = not on
+        self.preview = on  # box outlines stay visible so boxes can still be clicked
         self._render()
 
     # -- tracks ----------------------------------------------------------------------
