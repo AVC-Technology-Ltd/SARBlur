@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Callable
 
 import cv2
+import numpy as np
 
 from sarblur import APP_NAME, PUBLISHER, __version__, redact
 from sarblur.analysis import Cancelled
@@ -35,8 +36,28 @@ def _timecode(frame: int, fps: float) -> str:
     return f"{int(s // 3600):02d}:{int(s % 3600 // 60):02d}:{s % 60:06.3f}"
 
 
+class _Watermark:
+    """Alpha-blends a BGRA image into the bottom-right corner of each frame."""
+
+    def __init__(self, bgra: np.ndarray, frame_w: int, frame_h: int):
+        h, w = bgra.shape[:2]
+        margin = max(8, round(min(frame_w, frame_h) * 0.02))
+        if w + margin > frame_w or h + margin > frame_h:  # tiny frames: shrink to fit
+            scale = min((frame_w - margin) / w, (frame_h - margin) / h) * 0.5
+            bgra = cv2.resize(bgra, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
+            h, w = bgra.shape[:2]
+        self.x, self.y = frame_w - w - margin, frame_h - h - margin
+        self.w, self.h = w, h
+        self.alpha = bgra[:, :, 3:4].astype(np.float32) / 255.0
+        self.colour = bgra[:, :, :3].astype(np.float32) * self.alpha
+
+    def apply(self, frame: np.ndarray) -> None:
+        roi = frame[self.y:self.y + self.h, self.x:self.x + self.w]
+        roi[:] = (roi.astype(np.float32) * (1.0 - self.alpha) + self.colour + 0.5).astype(np.uint8)
+
+
 def export(project: Project, output: str, *, operator: str = "", reference: str = "",
-           reviewed: bool = False, notes: str = "",
+           reviewed: bool = False, notes: str = "", watermark: np.ndarray | None = None,
            progress: Callable[[int, int], None] | None = None,
            cancelled: Callable[[], bool] = lambda: False) -> dict:
     src = Path(project.video_path).resolve()
@@ -48,6 +69,7 @@ def export(project: Project, output: str, *, operator: str = "", reference: str 
     if not cap.isOpened():
         raise IOError(f"Could not open video: {src}")
     writer = VideoWriter(str(out), project.width, project.height, project.fps)
+    mark = _Watermark(watermark, project.width, project.height) if watermark is not None else None
     frames = redacted_frames = 0
     total = project.frame_count
     started = dt.datetime.now().astimezone()
@@ -62,6 +84,8 @@ def export(project: Project, output: str, *, operator: str = "", reference: str 
             if rects:
                 redact.apply(frame, rects, project.style)
                 redacted_frames += 1
+            if mark:
+                mark.apply(frame)
             writer.write(frame)
             frames += 1
             if frames % 10 == 0:
@@ -98,7 +122,8 @@ def export(project: Project, output: str, *, operator: str = "", reference: str 
         "source": {"file": str(src), "size_bytes": src.stat().st_size, "sha256": sha256(src),
                    "width": project.width, "height": project.height, "fps": fps},
         "output": {"file": str(out), "size_bytes": out.stat().st_size, "sha256": sha256(out),
-                   "encoder": writer.encoder, "audio": "removed"},
+                   "encoder": writer.encoder, "audio": "removed",
+                   "watermark": "AVC Technology Ltd logo, bottom right" if mark else "none"},
         "frames_total": frames,
         "frames_with_redaction": redacted_frames,
         "method": {"style": project.style, "padding": project.padding,
@@ -135,6 +160,7 @@ def _text_log(log: dict) -> str:
         f"  File:     {o['file']}",
         f"  SHA-256:  {o['sha256']}",
         f"  Encoder:  {o['encoder']}; audio removed",
+        f"  Watermark: {o['watermark']}",
         "",
         f"Frames: {log['frames_total']} total, {log['frames_with_redaction']} with redaction",
         f"Method: {log['method']['style']} (irreversible), padding {log['method']['padding']:.0%}",

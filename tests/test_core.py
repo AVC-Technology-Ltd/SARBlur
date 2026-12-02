@@ -127,3 +127,20 @@ def test_export_refuses_to_overwrite_source(video):
     p = Project(video_path=str(video), width=info.width, height=info.height, fps=info.fps, frame_count=N)
     with pytest.raises(ValueError):
         export(p, str(video))
+
+
+def test_export_watermark_bottom_right(video, tmp_path):
+    info = probe(str(video))
+    p = Project(video_path=str(video), width=info.width, height=info.height, fps=info.fps, frame_count=N)
+    wm = np.zeros((40, 40, 4), np.uint8)
+    wm[:, :, :3] = 255
+    wm[:, :, 3] = 255  # fully opaque white square
+    out = tmp_path / "wm.mp4"
+    log = export(p, str(out), watermark=wm)
+    ok, f = cv2.VideoCapture(str(out)).read()
+    margin = max(8, round(min(W, H) * 0.02))
+    corner = f[H - margin - 35:H - margin - 5, W - margin - 35:W - margin - 5]
+    assert corner.mean() > 230             # watermark is there
+    assert f[0:40, 0:40].mean() < 200      # top-left untouched (noise, mean ~128)
+    assert log["output"]["watermark"].startswith("AVC")
+    assert export(p, str(tmp_path / "plain.mp4"))["output"]["watermark"] == "none"

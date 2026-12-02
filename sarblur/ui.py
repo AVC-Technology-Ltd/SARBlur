@@ -341,6 +341,9 @@ class ExportDialog(QDialog):
         self.style.addItem("Solid black box", "solid")
         self.style.setCurrentIndex(0 if project.style == "pixelate" else 1)
         form.addRow("Redaction:", self.style)
+        self.watermark = QCheckBox("Add AVC logo watermark (bottom right)")
+        self.watermark.setChecked(str(settings.value("watermark", "true")).lower() in ("true", "1"))
+        form.addRow("Watermark:", self.watermark)
         self.operator = QLineEdit(settings.value("operator", ""))
         form.addRow("Your name:", self.operator)
         self.reference = QLineEdit()
@@ -832,12 +835,17 @@ class MainWindow(QMainWindow):
                 self, APP_NAME, f"{Path(out).name} already exists. Replace it?") != QMessageBox.StandardButton.Yes:
             return
         self.settings.setValue("operator", dlg.operator.text())
+        self.settings.setValue("watermark", dlg.watermark.isChecked())
         self.project.style = dlg.style.currentData()
         self._render()
         self.save_project()
+        # built here on the UI thread: drawing the logo needs Qt's fonts
+        wm = (theme.watermark_bgra(self.project.width, self.project.height)
+              if dlg.watermark.isChecked() else None)
         self._run(export, "Exporting redacted video...", self._export_done, self.project, out,
                   operator=dlg.operator.text().strip(), reference=dlg.reference.text().strip(),
-                  reviewed=dlg.reviewed.isChecked(), notes=dlg.notes.toPlainText().strip())
+                  reviewed=dlg.reviewed.isChecked(), notes=dlg.notes.toPlainText().strip(),
+                  watermark=wm)
 
     def _export_done(self, log):
         out = log["output"]["file"]

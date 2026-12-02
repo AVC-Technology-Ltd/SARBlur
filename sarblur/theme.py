@@ -208,6 +208,44 @@ class Desktop(QWidget):
         QPainter(self).fillRect(self.rect(), DESKTOP)
 
 
+def logo_path(s: float) -> QPainterPath:
+    """The AVC roundel as one vector path, s x s pixels."""
+    c = s / 2
+    ring = QPainterPath()
+    ring.setFillRule(Qt.FillRule.OddEvenFill)
+    r_out, r_in = s * 0.47, s * 0.47 - max(3.0, s * 0.05)
+    ring.addEllipse(QPointF(c, c), r_out, r_out)
+    ring.addEllipse(QPointF(c, c), r_in, r_in)
+
+    def centred_text(text: str, px: float, weight, baseline: float, spacing: float = 0.0,
+                     families=("Arial Black", "Segoe UI Black", "Arial", "Helvetica"),
+                     max_width: float = 0.0):
+        f = QFont()
+        f.setFamilies(list(families))
+        f.setPixelSize(max(1, round(px)))
+        f.setWeight(weight)
+        if spacing:
+            f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, spacing)
+        w = QFontMetricsF(f).horizontalAdvance(text)
+        if max_width and w > max_width:  # shrink to fit inside the ring
+            f.setPixelSize(max(1, int(f.pixelSize() * max_width / w)))
+            w = QFontMetricsF(f).horizontalAdvance(text)
+        p = QPainterPath()
+        p.addText(QPointF(c - w / 2, baseline), f, text)
+        return p
+
+    text = QPainterPath()
+    text.addPath(centred_text("AVC", s * 0.30, QFont.Weight.Black, s * 0.58))
+    text.addPath(centred_text("TECHNOLOGY LTD", s * 0.085, QFont.Weight.Bold, s * 0.72, 0.0,
+                              ("Arial", "Segoe UI", "Helvetica"), max_width=s * 0.66))
+    # centre the two lines, as one block, vertically in the ring
+    text.translate(0, c - text.boundingRect().center().y())
+    path = QPainterPath(ring)
+    path.addPath(text)
+    return path
+
+
+
 class EmbossedLogo(QWidget):
     """The AVC Technology Ltd roundel, pressed into the grey panel.
 
@@ -221,40 +259,7 @@ class EmbossedLogo(QWidget):
         self.setToolTip("AVC Technology Ltd")
 
     def _path(self) -> QPainterPath:
-        s = float(self.width())
-        c = s / 2
-        ring = QPainterPath()
-        ring.setFillRule(Qt.FillRule.OddEvenFill)
-        r_out, r_in = s * 0.47, s * 0.47 - max(3.0, s * 0.05)
-        ring.addEllipse(QPointF(c, c), r_out, r_out)
-        ring.addEllipse(QPointF(c, c), r_in, r_in)
-
-        def centred_text(text: str, px: float, weight, baseline: float, spacing: float = 0.0,
-                         families=("Arial Black", "Segoe UI Black", "Arial", "Helvetica"),
-                         max_width: float = 0.0):
-            f = QFont()
-            f.setFamilies(list(families))
-            f.setPixelSize(max(1, round(px)))
-            f.setWeight(weight)
-            if spacing:
-                f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, spacing)
-            w = QFontMetricsF(f).horizontalAdvance(text)
-            if max_width and w > max_width:  # shrink to fit inside the ring
-                f.setPixelSize(max(1, int(f.pixelSize() * max_width / w)))
-                w = QFontMetricsF(f).horizontalAdvance(text)
-            p = QPainterPath()
-            p.addText(QPointF(c - w / 2, baseline), f, text)
-            return p
-
-        text = QPainterPath()
-        text.addPath(centred_text("AVC", s * 0.30, QFont.Weight.Black, s * 0.58))
-        text.addPath(centred_text("TECHNOLOGY LTD", s * 0.085, QFont.Weight.Bold, s * 0.72, 0.0,
-                                  ("Arial", "Segoe UI", "Helvetica"), max_width=s * 0.66))
-        # centre the two lines, as one block, vertically in the ring
-        text.translate(0, c - text.boundingRect().center().y())
-        path = QPainterPath(ring)
-        path.addPath(text)
-        return path
+        return logo_path(float(self.width()))
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -268,3 +273,32 @@ class EmbossedLogo(QWidget):
             p.setBrush(colour)
             p.drawPath(path)
             p.restore()
+
+
+def watermark_bgra(frame_w: int, frame_h: int, opacity: float = 0.6):
+    """The logo as a BGRA image sized for a frame (about 14% of its height).
+
+    White roundel with a soft dark edge so it shows on light and dark footage.
+    Needs a running QGuiApplication (fonts); call it on the UI thread.
+    """
+    import numpy as np
+    from PySide6.QtGui import QImage
+
+    size = int(max(48, min(frame_w, frame_h) * 0.14))
+    img = QImage(size, size, QImage.Format.Format_ARGB32)
+    img.fill(Qt.GlobalColor.transparent)
+    p = QPainter(img)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    path = logo_path(float(size) - 2)
+    p.translate(1, 1)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(QColor(0, 0, 0, 150), max(1.5, size / 40)))
+    p.drawPath(path)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor(255, 255, 255))
+    p.drawPath(path)
+    p.end()
+    ptr = img.constBits()
+    arr = np.frombuffer(ptr, np.uint8).reshape(size, img.bytesPerLine() // 4, 4)[:, :size].copy()
+    arr[:, :, 3] = (arr[:, :, 3].astype(np.float32) * opacity).astype(np.uint8)
+    return arr  # B, G, R, A (Format_ARGB32 on little-endian)
