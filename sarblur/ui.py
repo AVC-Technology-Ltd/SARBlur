@@ -727,7 +727,12 @@ class MainWindow(QMainWindow):
         t = self._selected()
         if t:
             t.redact = value
+            # deselect so the box shows its new colour (green = kept, red = redacted)
+            self._select_track(-1)
             self._changed()
+            self.statusBar().showMessage(
+                f"Box #{t.id} {'will be redacted' if value else 'kept visible'}. "
+                "Click it again to change it.", 5000)
 
     def _set_start(self):
         t = self._selected()
