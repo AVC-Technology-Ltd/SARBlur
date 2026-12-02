@@ -6,8 +6,8 @@ with a striped title bar. Original drawing code; no Atari artwork or fonts.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QRect, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPalette, QPen
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPalette, QPen
 from PySide6.QtWidgets import QFrame, QProxyStyle, QStyle, QVBoxLayout, QWidget
 
 FACE = QColor(192, 192, 192)      # 3D object face
@@ -206,3 +206,61 @@ class Desktop(QWidget):
 
     def paintEvent(self, _):
         QPainter(self).fillRect(self.rect(), DESKTOP)
+
+
+class EmbossedLogo(QWidget):
+    """The AVC Technology Ltd roundel, pressed into the grey panel.
+
+    Drawn as vector shapes (ring, "AVC", "TECHNOLOGY LTD") with a light edge
+    on the top-left and a shadow on the bottom-right, like the 3D controls.
+    """
+
+    def __init__(self, size: int = 112):
+        super().__init__()
+        self.setFixedSize(size, size)
+        self.setToolTip("AVC Technology Ltd")
+
+    def _path(self) -> QPainterPath:
+        s = float(self.width())
+        c = s / 2
+        ring = QPainterPath()
+        ring.setFillRule(Qt.FillRule.OddEvenFill)
+        r_out, r_in = s * 0.47, s * 0.47 - max(3.0, s * 0.05)
+        ring.addEllipse(QPointF(c, c), r_out, r_out)
+        ring.addEllipse(QPointF(c, c), r_in, r_in)
+
+        def centred_text(text: str, px: float, weight, baseline: float, spacing: float = 0.0,
+                         families=("Arial Black", "Segoe UI Black", "Arial", "Helvetica"),
+                         max_width: float = 0.0):
+            f = QFont()
+            f.setFamilies(list(families))
+            f.setPixelSize(max(1, round(px)))
+            f.setWeight(weight)
+            if spacing:
+                f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, spacing)
+            w = QFontMetricsF(f).horizontalAdvance(text)
+            if max_width and w > max_width:  # shrink to fit inside the ring
+                f.setPixelSize(max(1, int(f.pixelSize() * max_width / w)))
+                w = QFontMetricsF(f).horizontalAdvance(text)
+            p = QPainterPath()
+            p.addText(QPointF(c - w / 2, baseline), f, text)
+            return p
+
+        path = QPainterPath(ring)
+        path.addPath(centred_text("AVC", s * 0.30, QFont.Weight.Black, s * 0.58))
+        path.addPath(centred_text("TECHNOLOGY LTD", s * 0.085, QFont.Weight.Bold, s * 0.72, 0.0,
+                                  ("Arial", "Segoe UI", "Helvetica"), max_width=s * 0.66))
+        return path
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        path = self._path()
+        # pressed-in emboss: shadow top-left, highlight bottom-right, face on top
+        for (dx, dy), colour in (((-1, -1), SHADOW), ((1, 1), LIGHT), ((0, 0), QColor(176, 176, 176))):
+            p.save()
+            p.translate(dx, dy)
+            p.setBrush(colour)
+            p.drawPath(path)
+            p.restore()

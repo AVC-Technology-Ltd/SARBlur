@@ -470,6 +470,8 @@ class MainWindow(QMainWindow):
         sv.addSpacing(8)
         sv.addWidget(help_text)
         sv.addStretch(1)
+        sv.addWidget(theme.EmbossedLogo(112), 0, Qt.AlignmentFlag.AlignHCenter)
+        sv.addSpacing(4)
 
         self.video_win = theme.GemWindow("No video", left)
         self.side_win = theme.GemWindow(APP_NAME, side)
