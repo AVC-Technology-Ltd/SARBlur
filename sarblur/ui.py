@@ -22,6 +22,7 @@ from sarblur.export import export, log_paths
 from sarblur.project import Project, pad_box, unpad_rect
 from sarblur.video import FrameReader, probe
 
+SUPPORT_URL = "https://github.com/AVC-Technology-Ltd/SARBlur#support-sarblur"
 VIDEO_FILTER = "Video files (*.mp4 *.avi *.mkv *.mov *.m4v *.wmv *.ts);;All files (*)"
 RED = QColor(230, 57, 70)
 GREEN = QColor(46, 196, 113)
@@ -531,6 +532,8 @@ class MainWindow(QMainWindow):
         self.analyse_act = QAction("&Detect faces...", self, shortcut="Ctrl+D", triggered=self.analyse_dialog)
         v.addAction(self.analyse_act)
         h = self.menuBar().addMenu("&Help")
+        h.addAction(QAction("&Support SARBlur...", self, triggered=self.open_support))
+        h.addSeparator()
         h.addAction(QAction("&About SARBlur", self, triggered=self.about))
 
     def _shortcuts(self):
@@ -910,12 +913,18 @@ class MainWindow(QMainWindow):
         except OSError as e:
             self.statusBar().showMessage(f"Could not save review: {e}", 8000)
 
+    def open_support(self):
+        QDesktopServices.openUrl(QUrl(SUPPORT_URL))
+
     def about(self):
         QMessageBox.about(self, f"About {APP_NAME}",
                           f"<h3>{APP_NAME} {__version__}</h3>"
                           "<p>Free, offline face redaction for CCTV Subject Access Requests.</p>"
                           f"<p>&copy; 2026 {PUBLISHER}. Apache License 2.0.</p>"
-                          "<p>Face detection: YuNet (MIT licence). Built with OpenCV, Qt (PySide6) and FFmpeg.</p>"
+                          "<p>Face detection: YuNet (MIT); face matching: SFace (Apache 2.0). "
+                          "Built with OpenCV, Qt (PySide6) and FFmpeg.</p>"
+                          f"<p>SARBlur is free. If it helps you, you can "
+                          f"<a href='{SUPPORT_URL}'>support its development</a>.</p>"
                           "<p>SARBlur assists redaction; it is provided as is, without warranty. You remain "
                           "responsible for reviewing every export before releasing footage.</p>")
 

@@ -1,0 +1,4 @@
+# Shows the "Sponsor" button on the repository page.
+# Once the GitHub Sponsors profile for AVC-Technology-Ltd is approved, add:
+#   github: AVC-Technology-Ltd
+custom: ["https://github.com/AVC-Technology-Ltd/SARBlur#support-sarblur"]

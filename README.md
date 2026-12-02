@@ -90,10 +90,18 @@ who anyone is.
 - Windows installer and code signing
 - Undo
 
-## Support the project
+## Support SARBlur
 
-SARBlur is free. If it saves you time or money, donations to support development will be
-welcome — details coming soon.
+SARBlur is free and will stay free. If it saves you or your organisation time or money, you can
+support its development. Support pays for testing on more CCTV systems, new features such as
+number-plate redaction, and code signing so Windows stops warning about the download.
+
+- **GitHub Sponsors:** opening soon at <https://github.com/sponsors/AVC-Technology-Ltd>
+  (one-off or monthly).
+- **Organisations:** for an invoice, or for help using SARBlur in your SAR process, contact
+  AVC Technology Ltd through [GitHub](https://github.com/AVC-Technology-Ltd).
+
+Support is optional and doesn't change what you get: every feature is in the free download.
 
 ## Licence
 
