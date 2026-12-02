@@ -21,7 +21,8 @@ The beta is not yet code-signed, so Windows may say "Windows protected your PC".
 ## Features (v1)
 
 - **100% offline** — footage never leaves your machine
-- Automatic face detection (YuNet) and tracking across frames
+- Automatic face detection (YuNet) and tracking across frames, which keeps following a person
+  when they pass behind someone or briefly leave the shot
 - Mark the requester's boxes *Keep visible*: they stay visible, everyone else is obscured
 - Review timeline to add, remove and adjust boxes before export
   (no detector is perfect: a human review step is always required)
@@ -63,6 +64,15 @@ The four buttons down the right-hand side are the four steps:
 
 Keyboard: `Space` play/pause, `←`/`→` one frame, `Shift+←`/`→` one second, `K` keep, `R` redact,
 `[`/`]` box starts/ends at this frame, `Del` delete box, `P` preview.
+
+## Face matching and privacy
+
+To keep the requester on one box when they pass behind someone, *Detect faces* can compare
+face shapes within the video (SFace model, on by default, can be switched off in the
+*Detect faces* dialog). These face signatures exist only in memory while detection runs: they
+are never saved to the review file or the redaction log, and never compared across videos.
+They are used only to link appearances of the same person within one video, not to identify
+who anyone is.
 
 ## Known limitations (v1)
 

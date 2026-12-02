@@ -16,6 +16,8 @@ ffmpeg = root / "build" / "ffmpeg" / "ffmpeg.exe"
 datas = [
     (str(root / "sarblur" / "models" / "face_detection_yunet_2023mar.onnx"), "sarblur/models"),
     (str(root / "sarblur" / "models" / "LICENSE-YuNet.txt"), "sarblur/models"),
+    (str(root / "sarblur" / "models" / "face_recognition_sface_2021dec.onnx"), "sarblur/models"),
+    (str(root / "sarblur" / "models" / "LICENSE-SFace.txt"), "sarblur/models"),
 ]
 binaries = [(str(ffmpeg), "ffmpeg")] if ffmpeg.exists() else []
 

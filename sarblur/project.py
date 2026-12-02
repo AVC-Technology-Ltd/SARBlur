@@ -27,6 +27,11 @@ class Track:
     end: int
     keyframes: dict[int, Box] = field(default_factory=dict)
     redact: bool = True  # False = requester / keep visible
+    # Keyframes that start a new segment after the person was hidden for a
+    # while (re-found by face matching). The box is not interpolated across
+    # such a gap; it is held for `hold` frames either side instead.
+    breaks: set[int] = field(default_factory=set)
+    hold: int = 0
     _keys: list[int] | None = field(default=None, init=False, repr=False)
 
     # -- keyframes ---------------------------------------------------------
@@ -59,6 +64,12 @@ class Track:
         if i == len(keys):
             return self.keyframes[keys[-1]]
         a, b = keys[i - 1], keys[i]
+        if b in self.breaks:
+            if frame - a <= self.hold:
+                return self.keyframes[a]
+            if b - frame <= self.hold:
+                return self.keyframes[b]
+            return None
         t = (frame - a) / (b - a)
         ba, bb = self.keyframes[a], self.keyframes[b]
         return tuple(pa + (pb - pa) * t for pa, pb in zip(ba, bb))  # type: ignore[return-value]
@@ -72,6 +83,8 @@ class Track:
             "end": self.end,
             "redact": self.redact,
             "keyframes": {str(k): [round(v, 1) for v in b] for k, b in sorted(self.keyframes.items())},
+            "breaks": sorted(self.breaks),
+            "hold": self.hold,
         }
 
     @classmethod
@@ -79,6 +92,8 @@ class Track:
         t = cls(id=int(d["id"]), kind=d["kind"], start=int(d["start"]), end=int(d["end"]),
                 redact=bool(d.get("redact", True)))
         t.keyframes = {int(k): tuple(float(v) for v in b) for k, b in d["keyframes"].items()}  # type: ignore[misc]
+        t.breaks = {int(k) for k in d.get("breaks", [])}
+        t.hold = int(d.get("hold", 0))
         return t
 
 

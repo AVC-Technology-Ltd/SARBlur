@@ -6,6 +6,7 @@ which keep their own licences. Licence texts are in the `licenses` folder of the
 | Component | Use | Licence |
 |---|---|---|
 | [YuNet face detector](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (`face_detection_yunet_2023mar.onnx`) | Face detection model | MIT (`LICENSE-YuNet.txt`) |
+| [SFace face recognition model](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) (`face_recognition_sface_2021dec.onnx`) | Keeping the same person on one track through a video | Apache 2.0 (`LICENSE-SFace.txt`) |
 | [OpenCV](https://opencv.org/) (`opencv-python`) | Video decoding, image processing, running the model | Apache 2.0 |
 | FFmpeg libraries inside OpenCV (`opencv_videoio_ffmpeg*.dll`) | Reading video files | LGPL v2.1+. Built and distributed by the OpenCV project as part of `opencv-python` (see `opencv-python-LICENSE-3RD-PARTY.txt`); build scripts and source: <https://github.com/opencv/opencv_3rdparty> (ffmpeg branches) and <https://ffmpeg.org> |
 | [Qt for Python / PySide6](https://www.qt.io/qt-for-python) | User interface | LGPL v3. The Qt DLLs in the `_internal\PySide6` folder are separate files and can be replaced. Source: <https://download.qt.io/official_releases/QtForPython/> |

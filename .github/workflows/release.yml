@@ -134,7 +134,7 @@ jobs:
           Copy-Item ffmpeg-artifact/out/COPYING.LGPLv2.1, ffmpeg-artifact/out/COPYING.LGPLv3, ffmpeg-artifact/out/COPYING.GPLv3 "$d/licenses/"
           Copy-Item ffmpeg-artifact/out/LICENSE.md "$d/licenses/FFmpeg-LICENSE.md"
           Copy-Item ffmpeg-artifact/out/FFMPEG-BUILD.txt "$d/licenses/"
-          Copy-Item sarblur/models/LICENSE-YuNet.txt "$d/licenses/"
+          Copy-Item sarblur/models/LICENSE-YuNet.txt, sarblur/models/LICENSE-SFace.txt "$d/licenses/"
           $cvinfo = python -c "import importlib.metadata as m; print(m.distribution('opencv-python')._path)"
           Copy-Item "$cvinfo/LICENSE.txt" "$d/licenses/opencv-python-LICENSE.txt"
           Copy-Item "$cvinfo/LICENSE-3RD-PARTY.txt" "$d/licenses/opencv-python-LICENSE-3RD-PARTY.txt"

@@ -303,6 +303,12 @@ class AnalyseDialog(QDialog):
         self.stride.addItem("Every 3rd frame (fastest)", 3)
         form.addRow("Sensitivity:", self.sensitivity)
         form.addRow("Check:", self.stride)
+        self.reid = QCheckBox("Follow people when they pass behind someone or\n"
+                              "briefly leave the shot (uses face matching)")
+        self.reid.setChecked(True)
+        self.reid.setToolTip("Compares face shapes within this video only, so the requester stays green.\n"
+                             "Nothing is saved: the face data is discarded when detection finishes.")
+        form.addRow("Tracking:", self.reid)
         if has_auto:
             warn = QLabel("Running detection again replaces all automatically detected boxes, "
                           "including any you marked as the requester. Boxes you added by hand are kept.")
@@ -781,7 +787,8 @@ class MainWindow(QMainWindow):
             return
         self.stop()
         self._run(analyse, "Detecting faces...", self._analysis_done, self.project,
-                  stride=dlg.stride.currentData(), score_threshold=dlg.sensitivity.currentData())
+                  stride=dlg.stride.currentData(), score_threshold=dlg.sensitivity.currentData(),
+                  reidentify=dlg.reid.isChecked())
 
     def _analysis_done(self, _):
         p = self.project
