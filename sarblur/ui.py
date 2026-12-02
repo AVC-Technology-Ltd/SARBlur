@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDia
                                QPushButton, QSizePolicy, QSlider, QStyle,
                                QVBoxLayout, QWidget)
 
-from sarblur import APP_NAME, PUBLISHER, __version__, redact
+from sarblur import APP_NAME, PUBLISHER, __version__, redact, theme
 from sarblur.analysis import Cancelled, analyse
 from sarblur.export import export, log_paths
 from sarblur.project import Project, pad_box, unpad_rect
@@ -307,7 +307,7 @@ class AnalyseDialog(QDialog):
             warn = QLabel("Running detection again replaces all automatically detected boxes, "
                           "including any you marked as the requester. Boxes you added by hand are kept.")
             warn.setWordWrap(True)
-            warn.setStyleSheet("color: #e0a030")
+            warn.setStyleSheet("color: #a00000")
             form.addRow(warn)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
@@ -319,7 +319,7 @@ class ExportDialog(QDialog):
     def __init__(self, parent, project: Project, settings: QSettings):
         super().__init__(parent)
         self.setWindowTitle("Export redacted video")
-        self.setMinimumWidth(520)
+        self.setMinimumWidth(600)
         form = QFormLayout(self)
         src = Path(project.video_path)
         default = src.with_name(f"{src.stem}_redacted.mp4")
@@ -344,14 +344,14 @@ class ExportDialog(QDialog):
         self.notes.setPlaceholderText("Optional notes for the redaction log")
         self.notes.setFixedHeight(70)
         form.addRow("Notes:", self.notes)
-        self.reviewed = QCheckBox("I have watched the whole video and checked every person "
-                                  "other than the requester is obscured.")
+        self.reviewed = QCheckBox("I have watched the whole video and checked every\n"
+                                  "person other than the requester is obscured.")
         self.reviewed.setStyleSheet("font-weight: bold")
         form.addRow(self.reviewed)
         note = QLabel("The audio track is removed. The original file is not modified. "
                       "A redaction log (.txt and .json) is saved next to the video.")
         note.setWordWrap(True)
-        note.setStyleSheet("color: gray")
+        note.setStyleSheet("color: #505050")
         form.addRow(note)
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         self.buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Export")
@@ -439,25 +439,11 @@ class MainWindow(QMainWindow):
             "<b>Keys:</b> Space play, ← → frame, [ ] box start/end here, Del delete box, "
             "P preview.")
         help_text.setWordWrap(True)
-        help_text.setStyleSheet("color: #444; padding: 4px")
+        help_text.setStyleSheet("color: black; padding: 2px")
         side = QWidget()
-        side.setFixedWidth(270)
-        side.setStyleSheet("""
-            QPushButton[step="true"] {
-                font-size: 15px; font-weight: bold; color: white; text-align: left;
-                background: #3a5f8f; border: 1px solid #2c4a70; border-radius: 6px;
-                padding: 10px 14px;
-            }
-            QPushButton[step="true"]:hover { background: #4a74ab; }
-            QPushButton[step="true"]:pressed { background: #2c4a70; }
-            QPushButton[step="true"]:checked { background: #2e9e5b; border-color: #23784a; }
-            QPushButton[step="true"]:disabled { background: #b4bac2; border-color: #a2a9b1; color: #eef0f2; }
-            QPushButton#export { background: #2e8b57; border-color: #236b43; }
-            QPushButton#export:hover { background: #38a869; }
-            QPushButton#export:disabled { background: #b4bac2; border-color: #a2a9b1; }
-        """)
+        side.setFixedWidth(290)
         sv = QVBoxLayout(side)
-        sv.setContentsMargins(6, 6, 0, 0)
+        sv.setContentsMargins(0, 0, 0, 0)
         sv.setSpacing(8)
         self.count_label = QLabel()
         self.count_label.setWordWrap(True)
@@ -465,7 +451,7 @@ class MainWindow(QMainWindow):
         self.selection_label = QLabel()
         self.selection_label.setWordWrap(True)
         self.selection_label.setMinimumHeight(44)
-        self.selection_label.setStyleSheet("background: #e6e9ee; border-radius: 4px; padding: 6px")
+        self.selection_label.setStyleSheet("background: white; border: 1px solid black; padding: 5px")
         self.selection_label.hide()  # shown once a video is open
         sv.addWidget(self.open_btn)
         sv.addWidget(self.detect_btn)
@@ -479,11 +465,14 @@ class MainWindow(QMainWindow):
         sv.addWidget(help_text)
         sv.addStretch(1)
 
-        central = QWidget()
+        self.video_win = theme.GemWindow("No video", left)
+        self.side_win = theme.GemWindow(APP_NAME, side)
+        central = theme.Desktop()
         ch = QHBoxLayout(central)
-        ch.setContentsMargins(0, 0, 6, 0)
-        ch.addWidget(left, 1)
-        ch.addWidget(side)
+        ch.setContentsMargins(8, 8, 8, 8)
+        ch.setSpacing(8)
+        ch.addWidget(self.video_win, 1)
+        ch.addWidget(self.side_win)
         self.setCentralWidget(central)
 
         self.play_timer = QTimer(self)
@@ -498,9 +487,12 @@ class MainWindow(QMainWindow):
 
     # -- construction helpers ------------------------------------------------------
     def _step_btn(self, text, icon, slot, tip):
-        b = QPushButton(self.style().standardIcon(icon), "  " + text)
-        b.setProperty("step", True)
-        b.setIconSize(QSize(20, 20))
+        b = QPushButton(text)
+        f = QFont(b.font())
+        f.setBold(True)
+        f.setPointSize(f.pointSize() + 1)
+        b.setFont(f)
+        b.setMinimumHeight(38)
         b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         b.setCursor(Qt.CursorShape.PointingHandCursor)
         b.setToolTip(tip)
@@ -609,6 +601,7 @@ class MainWindow(QMainWindow):
         self.view.project = self.timeline.project = project
         self.settings.setValue("last_dir", str(Path(path).parent))
         self.setWindowTitle(f"{Path(path).name} - {APP_NAME}")
+        self.video_win.title.setTitle(Path(path).name)
         self.slider.blockSignals(True)
         self.slider.setRange(0, max(0, project.frame_count - 1))
         self.slider.blockSignals(False)
@@ -921,7 +914,7 @@ def main(argv=None) -> int:
     app = QApplication(argv)
     app.setApplicationName(APP_NAME)
     app.setOrganizationName(PUBLISHER)
-    app.setStyle("Fusion")
+    theme.apply(app)
     w = MainWindow()
     w.show()
     if len(argv) > 1 and Path(argv[1]).exists():
