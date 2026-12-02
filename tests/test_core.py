@@ -16,12 +16,19 @@ W, H, FPS, N = 320, 240, 25.0, 50
 
 @pytest.fixture
 def video(tmp_path):
-    """A noisy synthetic clip: a bright square moves left to right."""
+    """A noisy synthetic clip: a bright square moves left to right.
+
+    The top-left 32x32 is a sharp black/white checkerboard: detail that any
+    encoder keeps, unlike random noise, so "is it still visible?" checks are stable.
+    """
     path = tmp_path / "clip.avi"
     out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), FPS, (W, H))
     rng = np.random.default_rng(0)
+    yy, xx = np.mgrid[0:32, 0:32]
+    checker = (((yy // 8) + (xx // 8)) % 2 * 255).astype(np.uint8)[:, :, None]
     for i in range(N):
         f = rng.integers(0, 255, (H, W, 3), dtype=np.uint8)
+        f[0:32, 0:32] = checker
         x = 20 + i * 4
         f[100:140, x:x + 40] = (0, 200, 255)
         out.write(f)
@@ -113,7 +120,7 @@ def test_export_redacts_box_and_writes_log(video, tmp_path):
             break
         frames += 1
         assert f[60:100, 110:150].mean() < 8   # redacted region is black (allowing for compression)
-        assert f[0:30, 0:30].std() > 10        # kept region still has detail (redacted ~0)
+        assert f[0:30, 0:30].std() > 60        # kept checkerboard still sharp (redacted would be ~0)
     assert frames == N
     jp, tp = log_paths(out)
     data = json.loads(jp.read_text())

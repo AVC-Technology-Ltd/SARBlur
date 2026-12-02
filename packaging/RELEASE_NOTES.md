@@ -13,6 +13,7 @@
 - **Keep visible** now unselects the box, so you see it turn green straight away.
 - **Optional AVC logo watermark** in the bottom-right corner of exported videos (on by default;
   untick it in the Export dialog). The redaction log records whether it was added.
+- **Help → Support SARBlur** links to ways to support development. SARBlur stays free.
 
 Reviews saved with beta 1 still open. Run **2. Detect faces** again to get the improved tracking.
 
